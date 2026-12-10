@@ -4,9 +4,6 @@
 
 #include "interface.h"
 
-#define LARGURA_CELULA 8
-#define FATIAS_POR_LINHA 8
-
 // Le um inteiro validado usando fgets + sscanf (evita loop infinito se digitar letras)
 int ler_inteiro(const char *mensagem, int minimo) {
     char linha[128];
@@ -124,74 +121,6 @@ void exibir_ordem_execucao(Historico *historico) {
         aux = aux->prox;
     }
     printf("\n");
-}
-
-static void imprimir_borda(int qtd) {
-    for (int i = 0; i < qtd; i++) {
-        printf("+--------");
-    }
-    printf("+\n");
-}
-
-static void imprimir_rotulo_centralizado(const char *rotulo) {
-    int len = (int)strlen(rotulo);
-    if (len >= LARGURA_CELULA) {
-        printf("%.*s", LARGURA_CELULA, rotulo);
-        return;
-    }
-    int esq = (LARGURA_CELULA - len) / 2;
-    int dir = LARGURA_CELULA - len - esq;
-    printf("%*s%s%*s", esq, "", rotulo, dir, "");
-}
-
-// Desenha o diagrama de Gantt em texto no terminal, quebrando em blocos de ate 8 fatias
-void exibir_gantt_texto(Historico *historico) {
-    if (historico == NULL || historico->inicio == NULL) return;
-
-    printf("\nDiagrama de Gantt:\n");
-
-    NoFatia *blocoInicio = historico->inicio;
-    while (blocoInicio != NULL) {
-        int qtd = 0;
-        NoFatia *aux = blocoInicio;
-        while (aux != NULL && qtd < FATIAS_POR_LINHA) {
-            qtd++;
-            aux = aux->prox;
-        }
-
-        imprimir_borda(qtd);
-
-        aux = blocoInicio;
-        for (int i = 0; i < qtd; i++) {
-            char rotulo[16];
-            if (aux->idProcesso == -1) {
-                snprintf(rotulo, sizeof(rotulo), "OCIOSO");
-            } else {
-                snprintf(rotulo, sizeof(rotulo), "P%d", aux->idProcesso);
-            }
-            printf("|");
-            imprimir_rotulo_centralizado(rotulo);
-            aux = aux->prox;
-        }
-        printf("|\n");
-
-        imprimir_borda(qtd);
-
-        // Imprime os instantes de tempo alinhados exatamente sob cada divisoria '|'
-        aux = blocoInicio;
-        int ultimoFim = 0;
-        for (int i = 0; i < qtd; i++) {
-            printf("%-*d", LARGURA_CELULA + 1, aux->inicio);
-            ultimoFim = aux->fim;
-            aux = aux->prox;
-        }
-        printf("%d\n", ultimoFim);
-
-        blocoInicio = aux;
-        if (blocoInicio != NULL) {
-            printf("\n");
-        }
-    }
 }
 
 void exibir_tabela_metricas(Processo *processos, int tam) {

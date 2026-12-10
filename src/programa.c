@@ -31,7 +31,6 @@ void executar_e_exibir(Processo *processos, int tam, int quantum) {
     }
 
     exibir_ordem_execucao(&historico);
-    exibir_gantt_texto(&historico);
     exibir_tabela_metricas(processos, tam);
     exibir_metricas_gerais(&metricas, quantum);
 

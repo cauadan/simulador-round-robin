@@ -20,7 +20,7 @@ simulador-round-robin/
 │   └── escalonador.h     # Struct Processo, Fila Circular, Historico, ordenacao e Round Robin
 ├── src/
 │   ├── programa.c        # Ponto de entrada (main), menu e integracao dos modulos
-│   ├── interface.c       # Leitura validada, tabela de metricas e Gantt em texto
+│   ├── interface.c       # Leitura validada, ordem de execucao e tabela de metricas
 │   └── escalonador.c     # Estruturas de dados, simulacao Round Robin e calculo das metricas
 ├── tests/
 │   └── test_round_robin.c  # Testes automatizados das estruturas e do algoritmo
@@ -34,7 +34,7 @@ simulador-round-robin/
 ### Responsabilidade de cada módulo
 
 - **`programa.h / programa.c`**: ponto de entrada do simulador (`main`, `menu`, `processar` e `executar_e_exibir`). Controla o menu principal, liga a leitura de dados ao escalonador, aciona a exibição dos resultados e garante a liberação de memória ao final de cada simulação.
-- **`interface.h / interface.c`**: cuida de toda a interação com o usuário pelo terminal. Faz a leitura validada com `fgets` e `sscanf` (`ler_inteiro` e `ler_processos_manual`), carrega o exemplo de demonstração (`carregar_exemplo_padrao`) e imprime a ordem de execução, o diagrama de Gantt em texto, a tabela por processo e as métricas gerais.
+- **`interface.h / interface.c`**: cuida de toda a interação com o usuário pelo terminal. Faz a leitura validada com `fgets` e `sscanf` (`ler_inteiro` e `ler_processos_manual`), carrega o exemplo de demonstração (`carregar_exemplo_padrao`) e imprime a ordem de execução, a tabela por processo e as métricas gerais.
 - **`escalonador.h / escalonador.c`**: concentra o motor da simulação e as estruturas de dados usadas pelo algoritmo, organizado em quatro seções: (1) `struct Processo`, `MetricasGerais` e ordenação por Insertion Sort; (2) Fila Circular Encadeada (`Fila` e `NoFila`, com `criar_fila`, `ehvazia`, `enfileirar`, `desenfileirar` e `limpar_fila`); (3) Lista Encadeada Simples de histórico (`Historico` e `NoFatia`); e (4) o algoritmo `executar_round_robin` com controle de CPU ociosa, critérios de desempate e cálculo das métricas.
 
 ---
@@ -92,7 +92,7 @@ gcc -Wall -Wextra -Werror -std=c99 -Iinclude tests/test_round_robin.c src/escalo
 1. **Linguagem C (padrão C99):** escolhida por ser a linguagem adotada na disciplina e compatível diretamente com a definição de `struct Processo` sugerida no enunciado.
 2. **Manutenção do campo `prioridade` na struct:** o campo `prioridade` foi mantido na `struct Processo` para seguir exatamente a estrutura recomendada no trabalho. Como o algoritmo Round Robin não utiliza prioridade para escalonar, o programa inicializa esse campo com `0` e não solicita esse dado durante o cadastro manual.
 3. **Validação de entrada com `fgets` e `sscanf`:** em vez de usar `scanf` diretamente (que pode entrar em loop infinito se o usuário digitar letras), toda leitura numérica passa pela função `ler_inteiro`, que rejeita texto inválido, entradas vazias e números fora do limite mínimo permitido (`tempoChegada >= 0`, `duracao >= 1`, `quantum >= 1`).
-4. **Representação explícita de CPU ociosa:** caso o primeiro processo chegue depois do instante `0`, ou exista um intervalo sem processos prontos entre o término de um processo e a chegada do próximo, o relógio avança diretamente para a próxima chegada e o intervalo é registrado no histórico com `idProcesso = -1` (exibido como `OCIOSO` na ordem de execução e no diagrama de Gantt).
+4. **Representação explícita de CPU ociosa:** caso o primeiro processo chegue depois do instante `0`, ou exista um intervalo sem processos prontos entre o término de um processo e a chegada do próximo, o relógio avança diretamente para a próxima chegada e o intervalo é registrado no histórico com `idProcesso = -1` (exibido como `OCIOSO` na ordem de execução).
 5. **Separação entre lógica e interface:** o módulo `escalonador.c` não chama `printf` nem lê do teclado. Isso facilita o reaproveitamento do código e permite testar o algoritmo de forma automatizada.
 6. **Gerenciamento de memória:** toda memória alocada dinamicamente (vetor de processos, nós da fila circular encadeada e nós da lista encadeada de histórico) é liberada ao final de cada simulação.
 
@@ -205,12 +205,6 @@ P1(chegada=0, duracao=5), P2(chegada=1, duracao=3), P3(chegada=2, duracao=1), P4
 
 Ordem de execucao:
 P1 [0-2] -> P2 [2-4] -> P3 [4-5] -> P1 [5-7] -> P4 [7-9] -> P2 [9-10] -> P1 [10-11] -> P4 [11-13]
-
-Diagrama de Gantt:
-+--------+--------+--------+--------+--------+--------+--------+--------+
-|   P1   |   P2   |   P3   |   P1   |   P4   |   P2   |   P1   |   P4   |
-+--------+--------+--------+--------+--------+--------+--------+--------+
-0        2        4        5        7        9        10       11       13
 
 Tabela de Metricas por Processo:
 +------+---------+---------+--------------+---------------+-------------+---------------+
