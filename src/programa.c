@@ -5,11 +5,11 @@
 #include <windows.h>
 #endif
 
-#include "escalonador.h"
-#include "historico.h"
+#include "programa.h"
 #include "interface.h"
-#include "processo.h"
+#include "escalonador.h"
 
+// Exibe o menu principal no padrao das aulas de Estrutura de Dados
 void menu(void) {
     printf("\n----------------------------------------------\n");
     printf("Simulador de Escalonamento - Round Robin\n");
@@ -20,8 +20,8 @@ void menu(void) {
     printf("0: Sair\n");
 }
 
-// Executa o Round Robin, exibe todos os resultados e libera a memoria do historico
-static void executar_e_exibir(Processo *processos, int tam, int quantum) {
+// Chama o motor do Round Robin, exibe todos os resultados e libera a memoria do historico
+void executar_e_exibir(Processo *processos, int tam, int quantum) {
     Historico historico;
     MetricasGerais metricas;
 
@@ -51,7 +51,7 @@ int processar(int op) {
                 return 0;
             }
             executar_e_exibir(processos, tam, quantum);
-            free(processos);
+            free(processos); // Libera o vetor alocado dinamicamente na leitura
             break;
 
         case 2:
@@ -77,6 +77,7 @@ int processar(int op) {
 
 int main(void) {
 #ifdef _WIN32
+    // Garante acentuacao correta no terminal do Windows
     SetConsoleOutputCP(65001);
     SetConsoleCP(65001);
 #endif

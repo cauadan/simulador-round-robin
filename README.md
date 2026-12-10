@@ -15,18 +15,13 @@ O código foi dividido em módulos separados entre cabeçalhos (`include/`) e im
 ```text
 simulador-round-robin/
 ├── include/
-│   ├── processo.h        # Struct Processo, MetricasGerais e funcoes de ordenacao
-│   ├── fila.h            # TAD Fila Circular Encadeada usada como fila de prontos
-│   ├── historico.h       # TAD Lista Encadeada para armazenar as fatias de execucao
-│   ├── escalonador.h     # Assinatura principal do algoritmo Round Robin
-│   └── interface.h       # Entrada de dados e exibicao dos resultados no terminal
+│   ├── programa.h        # Declaracoes do menu e controle principal do simulador
+│   ├── interface.h       # Entrada de dados e exibicao dos resultados no terminal
+│   └── escalonador.h     # Struct Processo, Fila Circular, Historico, ordenacao e Round Robin
 ├── src/
-│   ├── processo.c        # Criacao de processos e Insertion Sort
-│   ├── fila.c            # Implementacao da Fila Circular Encadeada
-│   ├── historico.c       # Implementacao da Lista Encadeada do historico/Gantt
-│   ├── escalonador.c     # Simulacao do Round Robin e calculo das metricas
+│   ├── programa.c        # Ponto de entrada (main), menu e integracao dos modulos
 │   ├── interface.c       # Leitura validada, tabela de metricas e Gantt em texto
-│   └── programa.c        # Ponto de entrada, menu e processamento das opcoes
+│   └── escalonador.c     # Estruturas de dados, simulacao Round Robin e calculo das metricas
 ├── tests/
 │   └── test_round_robin.c  # Testes automatizados das estruturas e do algoritmo
 ├── docs/
@@ -38,12 +33,9 @@ simulador-round-robin/
 
 ### Responsabilidade de cada módulo
 
-- **`processo.h / processo.c`**: define a `struct Processo` com os campos recomendados no enunciado (`id`, `tempoChegada`, `duracao`, `prioridade` e `tempoRestante`) mais os campos das métricas calculadas ao final da simulação (`tempoInicio`, `tempoTermino`, `tempoRetorno`, `tempoEspera` e `tempoResposta`). Também concentra a ordenação por tempo de chegada e a reordenação por `id` para exibição da tabela.
-- **`fila.h / fila.c`**: implementa a fila circular encadeada usada como fila de prontos (`criar_fila`, `ehvazia`, `enfileirar`, `desenfileirar` e `limpar_fila`).
-- **`historico.h / historico.c`**: implementa uma lista encadeada simples para registrar cada fatia de CPU executada (incluindo intervalos em que a CPU fica ociosa).
-- **`escalonador.h / escalonador.c`**: executa o laço de simulação do Round Robin, controla o relógio lógico, aplica os critérios de desempate e calcula as métricas individuais e gerais.
-- **`interface.h / interface.c`**: faz a leitura validada pelo teclado, disponibiliza um exemplo pronto de demonstração e imprime a ordem de execução, o diagrama de Gantt em texto, a tabela por processo e as métricas gerais.
-- **`programa.c`**: apresenta o menu inicial (`menu` e `processar`), chama a simulação escolhida pelo usuário e garante a liberação da memória alocada ao final de cada execução.
+- **`programa.h / programa.c`**: ponto de entrada do simulador (`main`, `menu`, `processar` e `executar_e_exibir`). Controla o menu principal, liga a leitura de dados ao escalonador, aciona a exibição dos resultados e garante a liberação de memória ao final de cada simulação.
+- **`interface.h / interface.c`**: cuida de toda a interação com o usuário pelo terminal. Faz a leitura validada com `fgets` e `sscanf` (`ler_inteiro` e `ler_processos_manual`), carrega o exemplo de demonstração (`carregar_exemplo_padrao`) e imprime a ordem de execução, o diagrama de Gantt em texto, a tabela por processo e as métricas gerais.
+- **`escalonador.h / escalonador.c`**: concentra o motor da simulação e as estruturas de dados usadas pelo algoritmo, organizado em quatro seções: (1) `struct Processo`, `MetricasGerais` e ordenação por Insertion Sort; (2) Fila Circular Encadeada (`Fila` e `NoFila`, com `criar_fila`, `ehvazia`, `enfileirar`, `desenfileirar` e `limpar_fila`); (3) Lista Encadeada Simples de histórico (`Historico` e `NoFatia`); e (4) o algoritmo `executar_round_robin` com controle de CPU ociosa, critérios de desempate e cálculo das métricas.
 
 ---
 
@@ -57,13 +49,13 @@ No diretório raiz do repositório:
 
 **Windows (PowerShell ou Prompt de Comando com MinGW):**
 ```powershell
-gcc -Wall -Wextra -Werror -std=c99 -Iinclude src/programa.c src/processo.c src/fila.c src/historico.c src/escalonador.c src/interface.c -o simulador.exe
+gcc -Wall -Wextra -Werror -std=c99 -Iinclude src/programa.c src/interface.c src/escalonador.c -o simulador.exe
 .\simulador.exe
 ```
 
 **Linux / macOS:**
 ```bash
-gcc -Wall -Wextra -Werror -std=c99 -Iinclude src/programa.c src/processo.c src/fila.c src/historico.c src/escalonador.c src/interface.c -o simulador
+gcc -Wall -Wextra -Werror -std=c99 -Iinclude src/programa.c src/interface.c src/escalonador.c -o simulador
 ./simulador
 ```
 
@@ -85,11 +77,11 @@ O arquivo `tests/test_round_robin.c` testa a fila circular, a lista encadeada, a
 
 ```bash
 # Linux / macOS
-gcc -Wall -Wextra -Werror -std=c99 -Iinclude tests/test_round_robin.c src/processo.c src/fila.c src/historico.c src/escalonador.c -o test_runner
+gcc -Wall -Wextra -Werror -std=c99 -Iinclude tests/test_round_robin.c src/escalonador.c -o test_runner
 ./test_runner
 
 # Windows (PowerShell / MinGW)
-gcc -Wall -Wextra -Werror -std=c99 -Iinclude tests/test_round_robin.c src/processo.c src/fila.c src/historico.c src/escalonador.c -o test_runner.exe
+gcc -Wall -Wextra -Werror -std=c99 -Iinclude tests/test_round_robin.c src/escalonador.c -o test_runner.exe
 .\test_runner.exe
 ```
 

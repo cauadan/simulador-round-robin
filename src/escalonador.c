@@ -1,6 +1,199 @@
 #include <stddef.h>
+#include <stdlib.h>
 #include "escalonador.h"
-#include "fila.h"
+
+/* =====================================================================
+ * 1. Processo e Ordenacao (Insertion Sort)
+ * ===================================================================== */
+
+// Cria e inicializa um processo com tempoRestante igual a duracao
+Processo criar_processo(int id, int tempoChegada, int duracao, int prioridade) {
+    Processo p;
+    p.id = id;
+    p.tempoChegada = tempoChegada;
+    p.duracao = duracao;
+    p.prioridade = prioridade;
+    p.tempoRestante = duracao;
+
+    p.tempoInicio = -1; // Ainda nao recebeu a CPU
+    p.tempoTermino = 0;
+    p.tempoRetorno = 0;
+    p.tempoEspera = 0;
+    p.tempoResposta = 0;
+
+    return p;
+}
+
+// Compara dois processos: primeiro por tempoChegada; em caso de empate, menor id vem antes
+static int vem_antes_chegada(Processo a, Processo b) {
+    if (a.tempoChegada != b.tempoChegada) {
+        return a.tempoChegada < b.tempoChegada;
+    }
+    return a.id < b.id;
+}
+
+// Insertion Sort para ordenar os processos por ordem de chegada antes da simulacao
+void ordenar_por_chegada(Processo *v, int tam) {
+    if (v == NULL || tam <= 1) return;
+
+    int i, j;
+    Processo chave;
+
+    for (i = 1; i < tam; i++) {
+        chave = v[i];
+        j = i - 1;
+        while (j >= 0 && vem_antes_chegada(chave, v[j])) {
+            v[j + 1] = v[j];
+            j--;
+        }
+        v[j + 1] = chave;
+    }
+}
+
+// Insertion Sort para reordenar por id (P1, P2, ...) na hora de exibir a tabela final
+void ordenar_por_id(Processo *v, int tam) {
+    if (v == NULL || tam <= 1) return;
+
+    int i, j;
+    Processo chave;
+
+    for (i = 1; i < tam; i++) {
+        chave = v[i];
+        j = i - 1;
+        while (j >= 0 && v[j].id > chave.id) {
+            v[j + 1] = v[j];
+            j--;
+        }
+        v[j + 1] = chave;
+    }
+}
+
+/* =====================================================================
+ * 2. Fila Circular Encadeada (Fila de Prontos)
+ * ===================================================================== */
+
+Fila criar_fila(void) {
+    Fila f;
+    f.inicio = NULL;
+    f.fim = NULL;
+    f.tamanho = 0;
+    return f;
+}
+
+int ehvazia(Fila *f) {
+    if (f == NULL || f->inicio == NULL) return 1;
+    return 0;
+}
+
+int tamanho_fila(Fila *f) {
+    if (f == NULL) return 0;
+    return f->tamanho;
+}
+
+// Insere no final da fila em O(1) mantendo a ligacao circular (fim->prox = inicio)
+int enfileirar(Fila *f, int indice) {
+    if (f == NULL) return 0;
+
+    NoFila *novo = malloc(sizeof(NoFila));
+    if (novo == NULL) return 0;
+
+    novo->indice = indice;
+
+    if (f->inicio == NULL) {
+        // Fila vazia: o novo no e inicio e fim ao mesmo tempo
+        f->inicio = novo;
+    } else {
+        f->fim->prox = novo;
+    }
+
+    novo->prox = f->inicio; // Mantem a fila circular ligando o ultimo no ao primeiro
+    f->fim = novo;
+    f->tamanho++;
+    return 1;
+}
+
+// Remove o primeiro elemento da fila em O(1) e devolve o indice pelo ponteiro 'saida'
+int desenfileirar(Fila *f, int *saida) {
+    if (ehvazia(f) || saida == NULL) return 0;
+
+    NoFila *temp = f->inicio;
+    *saida = temp->indice;
+
+    if (f->tamanho == 1) {
+        // Era o unico elemento: a fila fica vazia
+        f->inicio = NULL;
+        f->fim = NULL;
+    } else {
+        f->inicio = temp->prox;
+        f->fim->prox = f->inicio; // Atualiza o ponteiro do fim para manter a circularidade
+    }
+
+    free(temp);
+    f->tamanho--;
+    return 1;
+}
+
+// Remove todos os nos restantes para evitar vazamento de memoria
+void limpar_fila(Fila *f) {
+    int lixo;
+    while (!ehvazia(f)) {
+        desenfileirar(f, &lixo);
+    }
+}
+
+/* =====================================================================
+ * 3. Lista Encadeada de Historico (Diagrama de Gantt)
+ * ===================================================================== */
+
+Historico criar_historico(void) {
+    Historico h;
+    h.inicio = NULL;
+    h.fim = NULL;
+    h.tamanho = 0;
+    return h;
+}
+
+// Insere uma nova fatia de execucao no final da lista em O(1)
+int adicionar_fatia(Historico *h, int idProcesso, int inicio, int fim) {
+    if (h == NULL) return 0;
+
+    NoFatia *novo = malloc(sizeof(NoFatia));
+    if (novo == NULL) return 0;
+
+    novo->idProcesso = idProcesso;
+    novo->inicio = inicio;
+    novo->fim = fim;
+    novo->prox = NULL;
+
+    if (h->inicio == NULL) {
+        h->inicio = novo;
+    } else {
+        h->fim->prox = novo;
+    }
+
+    h->fim = novo;
+    h->tamanho++;
+    return 1;
+}
+
+// Libera todos os nos da lista encadeada de historico
+void limpar_historico(Historico *h) {
+    if (h == NULL) return;
+
+    NoFatia *aux;
+    while (h->inicio != NULL) {
+        aux = h->inicio;
+        h->inicio = h->inicio->prox;
+        free(aux);
+    }
+
+    h->fim = NULL;
+    h->tamanho = 0;
+}
+
+/* =====================================================================
+ * 4. Algoritmo Round Robin
+ * ===================================================================== */
 
 int executar_round_robin(Processo *processos, int tam, int quantum,
                          Historico *historico, MetricasGerais *metricas) {

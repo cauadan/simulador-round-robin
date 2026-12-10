@@ -3,9 +3,6 @@
 #include <stdio.h>
 
 #include "escalonador.h"
-#include "fila.h"
-#include "historico.h"
-#include "processo.h"
 
 static int quase_igual(double a, double b) {
     return fabs(a - b) < 1e-6;
