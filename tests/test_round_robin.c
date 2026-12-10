@@ -303,6 +303,6 @@ int main(void) {
     test_round_robin_processo_unico();
     test_round_robin_entradas_invalidas();
 
-    printf("\nTodos os 10 testes passaram com sucesso.\n");
+    printf("\nTodos os 10 testes passaram com sucesso. \n");
     return 0;
 }
