@@ -16,17 +16,17 @@ O código foi dividido em módulos separados entre cabeçalhos (`include/`) e im
 simulador-round-robin/
 ├── include/
 │   ├── processo.h        # Struct Processo, MetricasGerais e funcoes de ordenacao
-│   ├── fila.h            # TAD Fila Circular usada como fila de prontos
+│   ├── fila.h            # TAD Fila Circular Encadeada usada como fila de prontos
 │   ├── historico.h       # TAD Lista Encadeada para armazenar as fatias de execucao
 │   ├── escalonador.h     # Assinatura principal do algoritmo Round Robin
 │   └── interface.h       # Entrada de dados e exibicao dos resultados no terminal
 ├── src/
-│   ├── processo.c        # Inicializacao de processos e Insertion Sort
-│   ├── fila.c            # Implementacao da Fila Circular dinamica
+│   ├── processo.c        # Criacao de processos e Insertion Sort
+│   ├── fila.c            # Implementacao da Fila Circular Encadeada
 │   ├── historico.c       # Implementacao da Lista Encadeada do historico/Gantt
 │   ├── escalonador.c     # Simulacao do Round Robin e calculo das metricas
 │   ├── interface.c       # Leitura validada, tabela de metricas e Gantt em texto
-│   └── main.c            # Ponto de entrada e menu principal
+│   └── programa.c        # Ponto de entrada, menu e processamento das opcoes
 ├── tests/
 │   └── test_round_robin.c  # Testes automatizados das estruturas e do algoritmo
 ├── docs/
@@ -39,11 +39,11 @@ simulador-round-robin/
 ### Responsabilidade de cada módulo
 
 - **`processo.h / processo.c`**: define a `struct Processo` com os campos recomendados no enunciado (`id`, `tempoChegada`, `duracao`, `prioridade` e `tempoRestante`) mais os campos das métricas calculadas ao final da simulação (`tempoInicio`, `tempoTermino`, `tempoRetorno`, `tempoEspera` e `tempoResposta`). Também concentra a ordenação por tempo de chegada e a reordenação por `id` para exibição da tabela.
-- **`fila.h / fila.c`**: implementa a fila circular dinâmica usada como fila de prontos (ready queue).
+- **`fila.h / fila.c`**: implementa a fila circular encadeada usada como fila de prontos (`criar_fila`, `ehvazia`, `enfileirar`, `desenfileirar` e `limpar_fila`).
 - **`historico.h / historico.c`**: implementa uma lista encadeada simples para registrar cada fatia de CPU executada (incluindo intervalos em que a CPU fica ociosa).
 - **`escalonador.h / escalonador.c`**: executa o laço de simulação do Round Robin, controla o relógio lógico, aplica os critérios de desempate e calcula as métricas individuais e gerais.
 - **`interface.h / interface.c`**: faz a leitura validada pelo teclado, disponibiliza um exemplo pronto de demonstração e imprime a ordem de execução, o diagrama de Gantt em texto, a tabela por processo e as métricas gerais.
-- **`main.c`**: apresenta o menu inicial, chama a simulação escolhida pelo usuário e garante a liberação da memória alocada ao final de cada execução.
+- **`programa.c`**: apresenta o menu inicial (`menu` e `processar`), chama a simulação escolhida pelo usuário e garante a liberação da memória alocada ao final de cada execução.
 
 ---
 
@@ -57,13 +57,13 @@ No diretório raiz do repositório:
 
 **Windows (PowerShell ou Prompt de Comando com MinGW):**
 ```powershell
-gcc -Wall -Wextra -Werror -std=c99 -Iinclude src/main.c src/processo.c src/fila.c src/historico.c src/escalonador.c src/interface.c -o simulador.exe
+gcc -Wall -Wextra -Werror -std=c99 -Iinclude src/programa.c src/processo.c src/fila.c src/historico.c src/escalonador.c src/interface.c -o simulador.exe
 .\simulador.exe
 ```
 
 **Linux / macOS:**
 ```bash
-gcc -Wall -Wextra -Werror -std=c99 -Iinclude src/main.c src/processo.c src/fila.c src/historico.c src/escalonador.c src/interface.c -o simulador
+gcc -Wall -Wextra -Werror -std=c99 -Iinclude src/programa.c src/processo.c src/fila.c src/historico.c src/escalonador.c src/interface.c -o simulador
 ./simulador
 ```
 
@@ -99,7 +99,7 @@ gcc -Wall -Wextra -Werror -std=c99 -Iinclude tests/test_round_robin.c src/proces
 
 1. **Linguagem C (padrão C99):** escolhida por ser a linguagem adotada na disciplina e compatível diretamente com a definição de `struct Processo` sugerida no enunciado.
 2. **Manutenção do campo `prioridade` na struct:** o campo `prioridade` foi mantido na `struct Processo` para seguir exatamente a estrutura recomendada no trabalho. Como o algoritmo Round Robin não utiliza prioridade para escalonar, o programa inicializa esse campo com `0` e não solicita esse dado durante o cadastro manual.
-3. **Validação de entrada com `fgets` e `strtol`:** em vez de usar `scanf` diretamente (que pode entrar em loop infinito se o usuário digitar letras), toda leitura numérica passa pela função `ler_inteiro`, que rejeita texto inválido, entradas vazias e números fora do limite mínimo permitido (`tempoChegada >= 0`, `duracao >= 1`, `quantum >= 1`).
+3. **Validação de entrada com `fgets` e `sscanf`:** em vez de usar `scanf` diretamente (que pode entrar em loop infinito se o usuário digitar letras), toda leitura numérica passa pela função `ler_inteiro`, que rejeita texto inválido, entradas vazias e números fora do limite mínimo permitido (`tempoChegada >= 0`, `duracao >= 1`, `quantum >= 1`).
 4. **Representação explícita de CPU ociosa:** caso o primeiro processo chegue depois do instante `0`, ou exista um intervalo sem processos prontos entre o término de um processo e a chegada do próximo, o relógio avança diretamente para a próxima chegada e o intervalo é registrado no histórico com `idProcesso = -1` (exibido como `OCIOSO` na ordem de execução e no diagrama de Gantt).
 5. **Separação entre lógica e interface:** o módulo `escalonador.c` não chama `printf` nem lê do teclado. Isso facilita o reaproveitamento do código e permite testar o algoritmo de forma automatizada.
 6. **Gerenciamento de memória:** toda memória alocada dinamicamente (vetor de processos, buffer da fila circular e nós da lista encadeada de histórico) é liberada ao final de cada simulação.
@@ -111,13 +111,12 @@ gcc -Wall -Wextra -Werror -std=c99 -Iinclude tests/test_round_robin.c src/proces
 ### 4.1. `struct Processo`
 Agrupa todos os dados de entrada de cada processo (`id`, `tempoChegada`, `duracao`, `prioridade`, `tempoRestante`) junto com os resultados calculados durante e após a simulação (`tempoInicio`, `tempoTermino`, `tempoRetorno`, `tempoEspera`, `tempoResposta`). O atributo `tempoRestante` é inicializado com `duracao` e decrementado a cada fatia executada até chegar a zero.
 
-### 4.2. Fila Circular Dinâmica (`FilaCircular`)
-Usada como **fila de prontos** do Round Robin.
+### 4.2. Fila Circular Encadeada (`Fila` e `NoFila`)
+Usada como **fila de prontos** do Round Robin, seguindo o mesmo modelo de fila circular trabalhado na disciplina (com ponteiros `inicio`, `fim`, contador `tamanho` e o último nó apontando de volta para o início via `fim->prox = inicio`).
 
-- **Por que fila circular?** No Round Robin, os processos entram e saem da fila o tempo todo: quem termina o quantum sem concluir precisa voltar imediatamente para o final da fila. Em uma fila linear comum sobre vetor, os elementos avançariam até o fim do vetor ou exigiriam deslocar todos os itens a cada remoção (`O(n)`). Com a fila circular, os índices `inicio` e `fim` dão a volta usando o operador módulo (`(indice + 1) % capacidade`), mantendo tanto `fila_enfileirar` quanto `fila_desenfileirar` em **tempo constante `O(1)`** e reaproveitando o mesmo espaço de memória.
-- **Capacidade exata:** como no máximo `n` processos existem na simulação, alocar a fila com capacidade `n` garante que nunca haverá estouro (overflow) nem desperdício de memória. A fila armazena os índices dos processos no vetor ordenado.
+- **Por que fila circular encadeada?** No Round Robin, os processos entram e saem da fila continuamente: quem termina o quantum sem concluir volta imediatamente para o final da fila. Com a fila circular encadeada, tanto `enfileirar` quanto `desenfileirar` executam em **tempo constante `O(1)`**, sem deslocamento de elementos em vetor e sem limite fixo pré-definido de capacidade. Cada nó armazena o índice do processo no vetor ordenado, evitando copiar a struct inteira a cada preempção.
 
-### 4.3. Lista Encadeada Simples (`HistoricoExecucao`)
+### 4.3. Lista Encadeada Simples (`Historico` e `NoFatia`)
 Usada para armazenar a **sequência de execução da CPU** (cada bloco `[inicio, fim]` do diagrama de Gantt).
 
 - **Por que lista encadeada?** Antes de rodar a simulação, não é possível saber quantas fatias de CPU serão geradas, pois esse número depende da combinação entre as durações dos processos e o quantum escolhido (um quantum pequeno gera muitas fatias; um quantum grande gera poucas). A lista encadeada cresce dinamicamente conforme cada fatia ocorre e, por manter um ponteiro `fim` além do ponteiro `inicio`, cada inserção no final também tem custo **`O(1)`**.

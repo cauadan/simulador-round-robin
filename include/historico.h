@@ -1,22 +1,25 @@
 #ifndef HISTORICO_H
 #define HISTORICO_H
 
-// Lista encadeada simples para guardar cada fatia de execucao da CPU (Gantt).
+// Cada no representa uma fatia de execucao da CPU (bloco do diagrama de Gantt)
 typedef struct NoFatia {
-    int idProcesso; // > 0 para processo; -1 indica CPU ociosa
+    int idProcesso; // > 0 para processo (P1, P2...); -1 indica CPU ociosa
     int inicio;
     int fim;
     struct NoFatia *prox;
 } NoFatia;
 
-typedef struct {
+// Lista encadeada simples com ponteiro 'fim' para inserir novas fatias em O(1)
+typedef struct Historico {
     NoFatia *inicio;
     NoFatia *fim;
-    int quantidade;
-} HistoricoExecucao;
+    int tamanho;
+} Historico;
 
-void historico_inicializar(HistoricoExecucao *h);
-int historico_adicionar(HistoricoExecucao *h, int idProcesso, int inicio, int fim);
-void historico_liberar(HistoricoExecucao *h);
+Historico criar_historico(void);
+
+int adicionar_fatia(Historico *h, int idProcesso, int inicio, int fim);
+
+void limpar_historico(Historico *h);
 
 #endif

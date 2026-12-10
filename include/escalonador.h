@@ -4,12 +4,9 @@
 #include "processo.h"
 #include "historico.h"
 
-/*
- * Executa a simulacao Round Robin sobre o vetor de processos.
- * Inicializa 'historico' internamente; cabe ao chamador chamar historico_liberar().
- * Retorna 1 em sucesso ou 0 se algum parametro de entrada for invalido.
- */
-int executar_round_robin(Processo *processos, int n, int quantum,
-                         HistoricoExecucao *historico, MetricasGerais *metricas);
+// Executa o algoritmo Round Robin e preenche as metricas e o historico de execucao.
+// Retorna 1 em sucesso ou 0 se algum parametro de entrada for invalido.
+int executar_round_robin(Processo *processos, int tam, int quantum,
+                         Historico *historico, MetricasGerais *metricas);
 
 #endif

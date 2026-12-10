@@ -2,7 +2,7 @@ CC = gcc
 CFLAGS = -Wall -Wextra -Werror -std=c99 -Iinclude
 
 CORE_SRCS = src/processo.c src/fila.c src/historico.c src/escalonador.c
-APP_SRCS = src/main.c src/interface.c $(CORE_SRCS)
+APP_SRCS = src/programa.c src/interface.c $(CORE_SRCS)
 TEST_SRCS = tests/test_round_robin.c $(CORE_SRCS)
 
 ifeq ($(OS),Windows_NT)

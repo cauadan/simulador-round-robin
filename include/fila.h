@@ -1,20 +1,29 @@
 #ifndef FILA_H
 #define FILA_H
 
-// Fila circular dinamica usada como fila de prontos no Round Robin.
-typedef struct {
-    int *itens;
-    int inicio;
-    int fim;
-    int tamanho;
-    int capacidade;
-} FilaCircular;
+// No da fila circular encadeada (guarda o indice do processo no vetor)
+typedef struct NoFila {
+    int indice;
+    struct NoFila *prox;
+} NoFila;
 
-int fila_criar(FilaCircular *f, int capacidade);
-void fila_liberar(FilaCircular *f);
-int fila_vazia(const FilaCircular *f);
-int fila_cheia(const FilaCircular *f);
-int fila_enfileirar(FilaCircular *f, int valor);
-int fila_desenfileirar(FilaCircular *f, int *valor);
+// Fila circular usada como fila de prontos no Round Robin (fim->prox aponta para inicio)
+typedef struct Fila {
+    NoFila *inicio;
+    NoFila *fim;
+    int tamanho;
+} Fila;
+
+Fila criar_fila(void);
+
+int ehvazia(Fila *f);
+
+int tamanho_fila(Fila *f);
+
+int enfileirar(Fila *f, int indice);
+
+int desenfileirar(Fila *f, int *saida);
+
+void limpar_fila(Fila *f);
 
 #endif

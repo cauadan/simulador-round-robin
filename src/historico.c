@@ -1,56 +1,48 @@
 #include <stdlib.h>
 #include "historico.h"
 
-void historico_inicializar(HistoricoExecucao *h) {
-    if (h == NULL) {
-        return;
-    }
-
-    h->inicio = NULL;
-    h->fim = NULL;
-    h->quantidade = 0;
+Historico criar_historico(void) {
+    Historico h;
+    h.inicio = NULL;
+    h.fim = NULL;
+    h.tamanho = 0;
+    return h;
 }
 
-int historico_adicionar(HistoricoExecucao *h, int idProcesso, int inicio, int fim) {
-    if (h == NULL) {
-        return 0;
-    }
+// Insere uma nova fatia de execucao no final da lista em O(1)
+int adicionar_fatia(Historico *h, int idProcesso, int inicio, int fim) {
+    if (h == NULL) return 0;
 
-    NoFatia *novo = (NoFatia *)malloc(sizeof(NoFatia));
-    if (novo == NULL) {
-        return 0;
-    }
+    NoFatia *novo = malloc(sizeof(NoFatia));
+    if (novo == NULL) return 0;
 
     novo->idProcesso = idProcesso;
     novo->inicio = inicio;
     novo->fim = fim;
     novo->prox = NULL;
 
-    if (h->fim == NULL) {
+    if (h->inicio == NULL) {
         h->inicio = novo;
-        h->fim = novo;
     } else {
         h->fim->prox = novo;
-        h->fim = novo;
     }
 
-    h->quantidade++;
+    h->fim = novo;
+    h->tamanho++;
     return 1;
 }
 
-void historico_liberar(HistoricoExecucao *h) {
-    if (h == NULL) {
-        return;
+// Libera todos os nos da lista encadeada de historico
+void limpar_historico(Historico *h) {
+    if (h == NULL) return;
+
+    NoFatia *aux;
+    while (h->inicio != NULL) {
+        aux = h->inicio;
+        h->inicio = h->inicio->prox;
+        free(aux);
     }
 
-    NoFatia *atual = h->inicio;
-    while (atual != NULL) {
-        NoFatia *proximo = atual->prox;
-        free(atual);
-        atual = proximo;
-    }
-
-    h->inicio = NULL;
     h->fim = NULL;
-    h->quantidade = 0;
+    h->tamanho = 0;
 }

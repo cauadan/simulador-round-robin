@@ -1,72 +1,71 @@
 #include <stdlib.h>
 #include "fila.h"
 
-int fila_criar(FilaCircular *f, int capacidade) {
-    if (f == NULL || capacidade <= 0) {
-        return 0;
-    }
-
-    f->itens = (int *)malloc((size_t)capacidade * sizeof(int));
-    if (f->itens == NULL) {
-        f->inicio = 0;
-        f->fim = 0;
-        f->tamanho = 0;
-        f->capacidade = 0;
-        return 0;
-    }
-
-    f->inicio = 0;
-    f->fim = 0;
-    f->tamanho = 0;
-    f->capacidade = capacidade;
-    return 1;
+Fila criar_fila(void) {
+    Fila f;
+    f.inicio = NULL;
+    f.fim = NULL;
+    f.tamanho = 0;
+    return f;
 }
 
-void fila_liberar(FilaCircular *f) {
-    if (f == NULL) {
-        return;
-    }
-
-    free(f->itens);
-    f->itens = NULL;
-    f->inicio = 0;
-    f->fim = 0;
-    f->tamanho = 0;
-    f->capacidade = 0;
+int ehvazia(Fila *f) {
+    if (f == NULL || f->inicio == NULL) return 1;
+    return 0;
 }
 
-int fila_vazia(const FilaCircular *f) {
-    if (f == NULL) {
-        return 1;
-    }
-    return f->tamanho == 0;
+int tamanho_fila(Fila *f) {
+    if (f == NULL) return 0;
+    return f->tamanho;
 }
 
-int fila_cheia(const FilaCircular *f) {
-    if (f == NULL) {
-        return 0;
-    }
-    return f->tamanho == f->capacidade;
-}
+// Insere no final da fila em O(1) mantendo a ligacao circular (fim->prox = inicio)
+int enfileirar(Fila *f, int indice) {
+    if (f == NULL) return 0;
 
-int fila_enfileirar(FilaCircular *f, int valor) {
-    if (f == NULL || fila_cheia(f)) {
-        return 0;
+    NoFila *novo = malloc(sizeof(NoFila));
+    if (novo == NULL) return 0;
+
+    novo->indice = indice;
+
+    if (f->inicio == NULL) {
+        // Fila vazia: o novo no e inicio e fim ao mesmo tempo
+        f->inicio = novo;
+    } else {
+        f->fim->prox = novo;
     }
 
-    f->itens[f->fim] = valor;
-    f->fim = (f->fim + 1) % f->capacidade;
+    novo->prox = f->inicio; // Mantem a fila circular ligando o ultimo no ao primeiro
+    f->fim = novo;
     f->tamanho++;
     return 1;
 }
 
-int fila_desenfileirar(FilaCircular *f, int *valor) {
-    if (f == NULL || valor == NULL || fila_vazia(f)) {
-        return 0;
+// Remove o primeiro elemento da fila em O(1) e devolve o indice pelo ponteiro 'saida'
+int desenfileirar(Fila *f, int *saida) {
+    if (ehvazia(f) || saida == NULL) return 0;
+
+    NoFila *temp = f->inicio;
+    *saida = temp->indice;
+
+    if (f->tamanho == 1) {
+        // Era o unico elemento: a fila fica vazia
+        f->inicio = NULL;
+        f->fim = NULL;
+    } else {
+        f->inicio = temp->prox;
+        f->fim->prox = f->inicio; // Atualiza o ponteiro do fim para manter a circularidade
     }
 
-    *valor = f->itens[f->inicio];
-    f->inicio = (f->inicio + 1) % f->capacidade;
+    free(temp);
     f->tamanho--;
     return 1;
+}
+
+// Remove todos os nos restantes para evitar vazamento de memoria
+void limpar_fila(Fila *f) {
+    int lixo;
+    while (!ehvazia(f)) {
+        desenfileirar(f, &lixo);
+    }
 }
