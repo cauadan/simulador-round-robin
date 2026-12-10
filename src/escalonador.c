@@ -2,47 +2,25 @@
 #include <stdlib.h>
 #include "escalonador.h"
 
-/* =====================================================================
- * 1. Processo e Ordenacao (Insertion Sort)
- * ===================================================================== */
+/* === 1. Processo e Ordenacao (Insertion Sort) === */
 
-// Cria e inicializa um processo com tempoRestante igual a duracao
+// Cria um processo com tempoRestante igual a duracao e tempoInicio = -1
 Processo criar_processo(int id, int tempoChegada, int duracao, int prioridade) {
-    Processo p;
-    p.id = id;
-    p.tempoChegada = tempoChegada;
-    p.duracao = duracao;
-    p.prioridade = prioridade;
-    p.tempoRestante = duracao;
-
-    p.tempoInicio = -1; // Ainda nao recebeu a CPU
-    p.tempoTermino = 0;
-    p.tempoRetorno = 0;
-    p.tempoEspera = 0;
-    p.tempoResposta = 0;
-
+    Processo p = {
+        .id = id, .tempoChegada = tempoChegada, .duracao = duracao,
+        .prioridade = prioridade, .tempoRestante = duracao, .tempoInicio = -1
+    };
     return p;
 }
 
-// Compara dois processos: primeiro por tempoChegada; em caso de empate, menor id vem antes
-static int vem_antes_chegada(Processo a, Processo b) {
-    if (a.tempoChegada != b.tempoChegada) {
-        return a.tempoChegada < b.tempoChegada;
-    }
-    return a.id < b.id;
-}
-
-// Insertion Sort para ordenar os processos por ordem de chegada antes da simulacao
+// Insertion Sort por tempo de chegada (em caso de empate, menor id vem primeiro)
 void ordenar_por_chegada(Processo *v, int tam) {
     if (v == NULL || tam <= 1) return;
-
-    int i, j;
-    Processo chave;
-
-    for (i = 1; i < tam; i++) {
-        chave = v[i];
-        j = i - 1;
-        while (j >= 0 && vem_antes_chegada(chave, v[j])) {
+    for (int i = 1; i < tam; i++) {
+        Processo chave = v[i];
+        int j = i - 1;
+        while (j >= 0 && (v[j].tempoChegada > chave.tempoChegada ||
+               (v[j].tempoChegada == chave.tempoChegada && v[j].id > chave.id))) {
             v[j + 1] = v[j];
             j--;
         }
@@ -50,16 +28,12 @@ void ordenar_por_chegada(Processo *v, int tam) {
     }
 }
 
-// Insertion Sort para reordenar por id (P1, P2, ...) na hora de exibir a tabela final
+// Insertion Sort por id (P1, P2, ...) para exibir a tabela final organizada
 void ordenar_por_id(Processo *v, int tam) {
     if (v == NULL || tam <= 1) return;
-
-    int i, j;
-    Processo chave;
-
-    for (i = 1; i < tam; i++) {
-        chave = v[i];
-        j = i - 1;
+    for (int i = 1; i < tam; i++) {
+        Processo chave = v[i];
+        int j = i - 1;
         while (j >= 0 && v[j].id > chave.id) {
             v[j + 1] = v[j];
             j--;
@@ -68,95 +42,67 @@ void ordenar_por_id(Processo *v, int tam) {
     }
 }
 
-/* =====================================================================
- * 2. Fila Circular Encadeada (Fila de Prontos)
- * ===================================================================== */
+/* === 2. Fila Circular Encadeada (Fila de Prontos) === */
 
 Fila criar_fila(void) {
-    Fila f;
-    f.inicio = NULL;
-    f.fim = NULL;
-    f.tamanho = 0;
+    Fila f = {NULL, NULL, 0};
     return f;
 }
 
-int ehvazia(Fila *f) {
-    if (f == NULL || f->inicio == NULL) return 1;
-    return 0;
-}
+int ehvazia(Fila *f) { return (f == NULL || f->inicio == NULL); }
+int tamanho_fila(Fila *f) { return (f == NULL) ? 0 : f->tamanho; }
 
-int tamanho_fila(Fila *f) {
-    if (f == NULL) return 0;
-    return f->tamanho;
-}
-
-// Insere no final da fila em O(1) mantendo a ligacao circular (fim->prox = inicio)
+// Insere no final em O(1) mantendo a ligacao circular (fim->prox = inicio)
 int enfileirar(Fila *f, int indice) {
     if (f == NULL) return 0;
-
     NoFila *novo = malloc(sizeof(NoFila));
     if (novo == NULL) return 0;
 
     novo->indice = indice;
-
     if (f->inicio == NULL) {
-        // Fila vazia: o novo no e inicio e fim ao mesmo tempo
         f->inicio = novo;
     } else {
         f->fim->prox = novo;
     }
-
-    novo->prox = f->inicio; // Mantem a fila circular ligando o ultimo no ao primeiro
+    novo->prox = f->inicio; // Liga o ultimo no de volta ao inicio
     f->fim = novo;
     f->tamanho++;
     return 1;
 }
 
-// Remove o primeiro elemento da fila em O(1) e devolve o indice pelo ponteiro 'saida'
+// Remove o primeiro da fila em O(1) e devolve o indice pelo ponteiro 'saida'
 int desenfileirar(Fila *f, int *saida) {
     if (ehvazia(f) || saida == NULL) return 0;
-
     NoFila *temp = f->inicio;
     *saida = temp->indice;
 
     if (f->tamanho == 1) {
-        // Era o unico elemento: a fila fica vazia
         f->inicio = NULL;
         f->fim = NULL;
     } else {
         f->inicio = temp->prox;
-        f->fim->prox = f->inicio; // Atualiza o ponteiro do fim para manter a circularidade
+        f->fim->prox = f->inicio; // Mantem a fila circular apos remover o inicio
     }
-
     free(temp);
     f->tamanho--;
     return 1;
 }
 
-// Remove todos os nos restantes para evitar vazamento de memoria
 void limpar_fila(Fila *f) {
     int lixo;
-    while (!ehvazia(f)) {
-        desenfileirar(f, &lixo);
-    }
+    while (!ehvazia(f)) desenfileirar(f, &lixo);
 }
 
-/* =====================================================================
- * 3. Lista Encadeada de Historico (Diagrama de Gantt)
- * ===================================================================== */
+/* === 3. Lista Encadeada de Historico (Diagrama de Gantt) === */
 
 Historico criar_historico(void) {
-    Historico h;
-    h.inicio = NULL;
-    h.fim = NULL;
-    h.tamanho = 0;
+    Historico h = {NULL, NULL, 0};
     return h;
 }
 
-// Insere uma nova fatia de execucao no final da lista em O(1)
+// Insere uma fatia de execucao no final da lista em O(1)
 int adicionar_fatia(Historico *h, int idProcesso, int inicio, int fim) {
     if (h == NULL) return 0;
-
     NoFatia *novo = malloc(sizeof(NoFatia));
     if (novo == NULL) return 0;
 
@@ -165,172 +111,100 @@ int adicionar_fatia(Historico *h, int idProcesso, int inicio, int fim) {
     novo->fim = fim;
     novo->prox = NULL;
 
-    if (h->inicio == NULL) {
-        h->inicio = novo;
-    } else {
-        h->fim->prox = novo;
-    }
+    if (h->inicio == NULL) h->inicio = novo;
+    else h->fim->prox = novo;
 
     h->fim = novo;
     h->tamanho++;
     return 1;
 }
 
-// Libera todos os nos da lista encadeada de historico
 void limpar_historico(Historico *h) {
     if (h == NULL) return;
-
-    NoFatia *aux;
     while (h->inicio != NULL) {
-        aux = h->inicio;
+        NoFatia *aux = h->inicio;
         h->inicio = h->inicio->prox;
         free(aux);
     }
-
     h->fim = NULL;
     h->tamanho = 0;
 }
 
-/* =====================================================================
- * 4. Algoritmo Round Robin
- * ===================================================================== */
+/* === 4. Algoritmo Round Robin === */
+
+// Enfileira todos os processos que ja chegaram ate 'tempoAtual'
+static int enfileirar_chegadas(Processo *p, int tam, int tempoAtual, int *prox, Fila *fila) {
+    while (*prox < tam && p[*prox].tempoChegada <= tempoAtual) {
+        if (!enfileirar(fila, *prox)) return 0;
+        (*prox)++;
+    }
+    return 1;
+}
 
 int executar_round_robin(Processo *processos, int tam, int quantum,
                          Historico *historico, MetricasGerais *metricas) {
-    if (processos == NULL || historico == NULL || metricas == NULL || tam <= 0 || quantum <= 0) {
+    if (processos == NULL || historico == NULL || metricas == NULL || tam <= 0 || quantum <= 0)
         return 0;
-    }
 
-    // Valida se todos os processos possuem chegada >= 0 e duracao > 0
     for (int i = 0; i < tam; i++) {
-        if (processos[i].tempoChegada < 0 || processos[i].duracao <= 0) {
-            return 0;
-        }
+        if (processos[i].tempoChegada < 0 || processos[i].duracao <= 0) return 0;
+        processos[i] = criar_processo(processos[i].id, processos[i].tempoChegada,
+                                      processos[i].duracao, processos[i].prioridade);
     }
 
-    // Inicializa o historico e reinicia os campos de controle de cada processo
     *historico = criar_historico();
-    for (int i = 0; i < tam; i++) {
-        processos[i].tempoRestante = processos[i].duracao;
-        processos[i].tempoInicio = -1;
-        processos[i].tempoTermino = 0;
-        processos[i].tempoRetorno = 0;
-        processos[i].tempoEspera = 0;
-        processos[i].tempoResposta = 0;
-    }
-
-    // Ordena os processos por tempo de chegada (desempate por menor id)
     ordenar_por_chegada(processos, tam);
 
     Fila fila = criar_fila();
-    int tempoAtual = 0;
-    int concluidos = 0;
-    int proxChegada = 0;
+    int tempoAtual = 0, concluidos = 0, proxChegada = 0;
 
-    // Se o primeiro processo so chega depois de t = 0, a CPU fica ociosa nesse inicio
-    if (processos[0].tempoChegada > 0) {
-        if (!adicionar_fatia(historico, -1, 0, processos[0].tempoChegada)) {
-            limpar_fila(&fila);
-            limpar_historico(historico);
-            return 0;
-        }
-        tempoAtual = processos[0].tempoChegada;
-    }
+    if (!enfileirar_chegadas(processos, tam, tempoAtual, &proxChegada, &fila)) goto erro;
 
-    // Coloca na fila de prontos todos os processos que ja chegaram no instante inicial
-    while (proxChegada < tam && processos[proxChegada].tempoChegada <= tempoAtual) {
-        if (!enfileirar(&fila, proxChegada)) {
-            limpar_fila(&fila);
-            limpar_historico(historico);
-            return 0;
-        }
-        proxChegada++;
-    }
-
-    // Laco principal do Round Robin: roda ate todos os processos terminarem
+    // Laco principal: roda ate todos os processos terminarem
     while (concluidos < tam) {
-        // Caso nao haja nenhum processo pronto, avanca o relogio para a proxima chegada
+        // Sem processo pronto: registra CPU ociosa (-1) e avanca para a proxima chegada
         if (ehvazia(&fila)) {
             int inicioOcioso = tempoAtual;
             tempoAtual = processos[proxChegada].tempoChegada;
-
-            if (!adicionar_fatia(historico, -1, inicioOcioso, tempoAtual)) {
-                limpar_fila(&fila);
-                limpar_historico(historico);
-                return 0;
-            }
-
-            while (proxChegada < tam && processos[proxChegada].tempoChegada <= tempoAtual) {
-                if (!enfileirar(&fila, proxChegada)) {
-                    limpar_fila(&fila);
-                    limpar_historico(historico);
-                    return 0;
-                }
-                proxChegada++;
-            }
+            if (!adicionar_fatia(historico, -1, inicioOcioso, tempoAtual) ||
+                !enfileirar_chegadas(processos, tam, tempoAtual, &proxChegada, &fila))
+                goto erro;
             continue;
         }
 
-        // Retira o proximo processo da frente da fila circular
         int idx;
         desenfileirar(&fila, &idx);
         Processo *p = &processos[idx];
 
-        // Primeira vez que o processo recebe a CPU (usado para calcular Response Time)
-        if (p->tempoInicio == -1) {
-            p->tempoInicio = tempoAtual;
-        }
+        // Primeira vez na CPU (usado no Response Time)
+        if (p->tempoInicio == -1) p->tempoInicio = tempoAtual;
 
-        // Executa por no maximo 'quantum' ou pelo tempo restante se for menor
+        // Executa no maximo 'quantum' ou o que falta para terminar
         int fatia = (p->tempoRestante < quantum) ? p->tempoRestante : quantum;
         int inicioFatia = tempoAtual;
         tempoAtual += fatia;
         p->tempoRestante -= fatia;
 
-        if (!adicionar_fatia(historico, p->id, inicioFatia, tempoAtual)) {
-            limpar_fila(&fila);
-            limpar_historico(historico);
-            return 0;
-        }
+        if (!adicionar_fatia(historico, p->id, inicioFatia, tempoAtual)) goto erro;
 
-        // Desempate: quem chegou ate o fim desta fatia entra na fila de prontos
-        // ANTES do processo atual retornar para o final da fila
-        while (proxChegada < tam && processos[proxChegada].tempoChegada <= tempoAtual) {
-            if (!enfileirar(&fila, proxChegada)) {
-                limpar_fila(&fila);
-                limpar_historico(historico);
-                return 0;
-            }
-            proxChegada++;
-        }
+        // Desempate: processos que chegaram ate agora entram ANTES da preempcao voltar
+        if (!enfileirar_chegadas(processos, tam, tempoAtual, &proxChegada, &fila)) goto erro;
 
         if (p->tempoRestante == 0) {
-            // Processo concluido: calcula as 4 metricas individuais do enunciado
             p->tempoTermino = tempoAtual;
             p->tempoRetorno = p->tempoTermino - p->tempoChegada;
             p->tempoEspera = p->tempoRetorno - p->duracao;
             p->tempoResposta = p->tempoInicio - p->tempoChegada;
             concluidos++;
-        } else {
-            // Ainda falta tempo: sofre preempcao e volta para o fim da fila circular
-            if (!enfileirar(&fila, idx)) {
-                limpar_fila(&fila);
-                limpar_historico(historico);
-                return 0;
-            }
+        } else if (!enfileirar(&fila, idx)) {
+            goto erro;
         }
     }
 
     limpar_fila(&fila);
-
-    // Reordena por id (P1, P2, ...) para a tabela final ficar organizada
     ordenar_por_id(processos, tam);
 
-    // Calcula as metricas gerais (medias e vazao)
-    double somaEspera = 0.0;
-    double somaRetorno = 0.0;
-    double somaResposta = 0.0;
-
+    double somaEspera = 0.0, somaRetorno = 0.0, somaResposta = 0.0;
     for (int i = 0; i < tam; i++) {
         somaEspera += processos[i].tempoEspera;
         somaRetorno += processos[i].tempoRetorno;
@@ -343,6 +217,10 @@ int executar_round_robin(Processo *processos, int tam, int quantum,
     metricas->tempoTotal = tempoAtual;
     metricas->totalProcessos = tam;
     metricas->vazao = (tempoAtual > 0) ? ((double)tam / tempoAtual) : 0.0;
-
     return 1;
+
+erro:
+    limpar_fila(&fila);
+    limpar_historico(historico);
+    return 0;
 }
