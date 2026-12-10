@@ -102,7 +102,7 @@ gcc -Wall -Wextra -Werror -std=c99 -Iinclude tests/test_round_robin.c src/proces
 3. **Validação de entrada com `fgets` e `sscanf`:** em vez de usar `scanf` diretamente (que pode entrar em loop infinito se o usuário digitar letras), toda leitura numérica passa pela função `ler_inteiro`, que rejeita texto inválido, entradas vazias e números fora do limite mínimo permitido (`tempoChegada >= 0`, `duracao >= 1`, `quantum >= 1`).
 4. **Representação explícita de CPU ociosa:** caso o primeiro processo chegue depois do instante `0`, ou exista um intervalo sem processos prontos entre o término de um processo e a chegada do próximo, o relógio avança diretamente para a próxima chegada e o intervalo é registrado no histórico com `idProcesso = -1` (exibido como `OCIOSO` na ordem de execução e no diagrama de Gantt).
 5. **Separação entre lógica e interface:** o módulo `escalonador.c` não chama `printf` nem lê do teclado. Isso facilita o reaproveitamento do código e permite testar o algoritmo de forma automatizada.
-6. **Gerenciamento de memória:** toda memória alocada dinamicamente (vetor de processos, buffer da fila circular e nós da lista encadeada de histórico) é liberada ao final de cada simulação.
+6. **Gerenciamento de memória:** toda memória alocada dinamicamente (vetor de processos, nós da fila circular encadeada e nós da lista encadeada de histórico) é liberada ao final de cada simulação.
 
 ---
 
