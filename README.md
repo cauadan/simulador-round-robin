@@ -3,7 +3,7 @@
 Trabalho teórico-prático da disciplina de **Estrutura de Dados** (2º período) do Curso Superior de Tecnologia em Sistemas para Internet do **Instituto Federal do Acre (IFAC) - Campus Rio Branco**.
 
 - **Professor:** Jonas Pontes
-- **Grupo 2:** Eduardo, Cauã e Vileneive
+- **Grupo 2:** Cauã Danilo, Eduardo Amaro e Villeneive Dias
 - **Algoritmo implementado:** Round Robin com quantum configurável pelo usuário
 
 ---
